@@ -28,7 +28,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Validate required secrets
         shell: bash
@@ -40,7 +39,7 @@ jobs:
           test "${#BOOTSTRAP_ADMIN_PASSWORD}" -ge 14 || { echo "::error::Bootstrap password must be at least 14 characters"; exit 1; }
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Apply production database migrations
         run: npx prisma migrate deploy
