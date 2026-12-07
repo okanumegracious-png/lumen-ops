@@ -36,6 +36,7 @@
   }
 
   *{box-sizing:border-box}
+  [hidden]{display:none !important}
   html,body{height:100%}
   body{
     margin:0;background:var(--bg);color:var(--text);
@@ -364,6 +365,52 @@
   ::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:3px solid var(--panel-2)}
   ::-webkit-scrollbar-thumb:hover{background:var(--text-3)}
   ::-webkit-scrollbar-track{background:transparent}
+
+  /* ============================================================
+     Module switch + contracts
+     ============================================================ */
+  .viewsw{
+    display:flex;gap:2px;background:var(--panel-3);border:1px solid var(--line);
+    border-radius:8px;padding:2px;margin-bottom:12px
+  }
+  .viewsw button{
+    flex:1;border:0;background:transparent;color:var(--text-2);font-size:11.5px;
+    font-weight:600;padding:6px 0;border-radius:6px;cursor:pointer;letter-spacing:.01em
+  }
+  .viewsw button:hover{color:var(--text)}
+  .viewsw button.on{background:var(--panel);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+
+  .stage{
+    display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;
+    letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1px solid
+  }
+  .stage.due{color:var(--high);border-color:color-mix(in srgb,var(--high) 40%,transparent);background:var(--high-soft)}
+  .stage.lapsed{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,transparent);background:var(--crit-soft)}
+  .stage.renewed{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:var(--ok-soft)}
+  .stage.active{color:var(--text-3);border-color:var(--line);background:transparent}
+  .stage.lost{color:var(--text-3);border-color:var(--line);background:transparent;text-decoration:line-through}
+
+  .c-val{font-family:ui-monospace,monospace;font-size:11px;color:var(--text-2);margin-top:3px}
+  .c-days{font-family:ui-monospace,monospace;font-size:11px;font-weight:650}
+  .c-days.neg{color:var(--crit)}
+  .c-days.soon{color:var(--high)}
+
+  .brief{
+    border-left:2px solid var(--accent);background:var(--accent-soft);
+    border-radius:0 10px 10px 0;padding:14px 16px;margin-top:12px
+  }
+  .brief .h{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:7px}
+  .brief p{margin:0;font-size:12.5px;line-height:1.65;color:var(--text)}
+  .brief b{font-weight:650}
+
+  .history{display:flex;flex-direction:column;gap:11px;margin-top:2px}
+  .hitem{display:grid;grid-template-columns:72px 1fr;gap:10px;font-size:11.5px}
+  .hitem .d{font-family:ui-monospace,monospace;font-size:10px;color:var(--text-3);padding-top:1px}
+  .hitem .t{font-weight:600;font-size:11.5px}
+  .hitem .n{color:var(--text-2);font-size:11px;margin-top:1px;line-height:1.45}
+
+  .btn.danger{background:transparent;color:var(--crit);border-color:color-mix(in srgb,var(--crit) 35%,transparent)}
+  .btn.danger:hover{background:var(--crit-soft)}
 </style>
 </head>
 <body>
@@ -419,8 +466,12 @@
   <div class="main">
     <aside class="list">
       <div class="list-hd">
+        <div class="viewsw" id="viewsw">
+          <button data-view="alerts" class="on">Alerts</button>
+          <button data-view="contracts">Contracts</button>
+        </div>
         <div class="list-title">
-          <h2>Triage queue</h2>
+          <h2 id="list-heading">Triage queue</h2>
           <span class="count" id="list-count">0</span>
         </div>
         <label class="search">
@@ -435,6 +486,12 @@
           <button class="chip" data-chip="comms">Comms</button>
           <button class="chip" data-chip="pv">PV</button>
           <button class="chip" data-chip="thermal">Thermal</button>
+        </div>
+        <div class="chips" id="cchips" hidden>
+          <button class="chip on" data-cchip="all">All</button>
+          <button class="chip" data-cchip="due">Due ≤30d</button>
+          <button class="chip" data-cchip="lapsed">Lapsed</button>
+          <button class="chip" data-cchip="renewed">Renewed</button>
         </div>
       </div>
       <div class="tabs" id="tabs">
@@ -490,6 +547,58 @@ const SITES = [
   { id:'s8',  name:'Bright Star Schools',   area:'Ogba',            brand:'Deye 5kW',             batt:'4× Tubular 220Ah',    commissioned:'2022-02-08', amc:'2027-04-11', sla:24 },
   { id:'s9',  name:'GRA Guest House',       area:'Ikeja',           brand:'Victron MultiPlus II', batt:'4× Pylontech US3000', commissioned:'2023-12-01', amc:'2027-06-15', sla:8 },
   { id:'s10', name:'Kola Water Works',      area:'Ikorodu',         brand:'Deye 8kW',             batt:'6× Tubular 220Ah',    commissioned:'2022-09-30', amc:'2027-01-09', sla:4 }
+];
+
+/* annual maintenance contracts — the other half of the money */
+const CONTRACTS = [
+  { id:'c1', site:'s1', value:1850000, start:'2025-12-20', end:'2026-12-19', stage:'renewed', owner:'Tunde Bello',
+    alerts:14, remote:9, avg:2.8, uptime:99.2, history:[
+      { d:'2026-11-28', t:'Preventive', n:'Torque check, terminal clean, firmware 1.4.9' },
+      { d:'2026-09-12', t:'Corrective', n:'Replaced 1× Pylontech US3000 under warranty' },
+      { d:'2026-06-03', t:'Preventive', n:'Six-month service and array wash' } ] },
+
+  { id:'c2', site:'s2', value:1240000, start:'2026-03-05', end:'2027-03-04', stage:'active', owner:'Amaka Obi',
+    alerts:22, remote:15, avg:1.9, uptime:98.6, history:[
+      { d:'2026-10-04', t:'Corrective', n:'String B re-terminated after torque drift' },
+      { d:'2026-07-19', t:'Preventive', n:'Quarterly service, battery equalisation' } ] },
+
+  { id:'c3', site:'s3', value:2400000, start:'2025-12-09', end:'2026-12-08', stage:'due', owner:'Femi Adeyemi',
+    alerts:9, remote:7, avg:3.6, uptime:99.0, history:[
+      { d:'2026-09-02', t:'Preventive', n:'Annual service across 8 apartments' },
+      { d:'2026-04-14', t:'Corrective', n:'Replaced failed MPPT on string 3' } ] },
+
+  { id:'c4', site:'s4', value:960000, start:'2026-01-31', end:'2027-01-30', stage:'active', owner:'Amaka Obi',
+    alerts:17, remote:11, avg:4.2, uptime:97.4, history:[
+      { d:'2026-08-21', t:'Corrective', n:'Gate motor circuit isolated from inverter' },
+      { d:'2026-05-30', t:'Preventive', n:'Battery rack inspection' } ] },
+
+  { id:'c5', site:'s5', value:2120000, start:'2025-12-03', end:'2026-12-02', stage:'lapsed', owner:'Tunde Bello',
+    alerts:31, remote:19, avg:1.4, uptime:99.5, history:[
+      { d:'2026-11-11', t:'Corrective', n:'Night-load audit, DB relabelled' },
+      { d:'2026-08-08', t:'Preventive', n:'Cold-chain circuit verification' },
+      { d:'2026-03-15', t:'Corrective', n:'Replaced US5000 module under warranty' } ] },
+
+  { id:'c6', site:'s6', value:780000, start:'2026-02-18', end:'2027-02-17', stage:'active', owner:'Femi Adeyemi',
+    alerts:12, remote:6, avg:5.1, uptime:96.8, history:[
+      { d:'2026-10-27', t:'Preventive', n:'Extraction fan installed near battery bank' } ] },
+
+  { id:'c7', site:'s7', value:640000, start:'2025-12-28', end:'2026-12-27', stage:'due', owner:'Amaka Obi',
+    alerts:6, remote:5, avg:2.2, uptime:99.7, history:[
+      { d:'2026-07-07', t:'Preventive', n:'Annual service, firmware 1.4.9' } ] },
+
+  { id:'c8', site:'s8', value:540000, start:'2026-04-12', end:'2027-04-11', stage:'active', owner:'Femi Adeyemi',
+    alerts:8, remote:6, avg:6.4, uptime:97.9, history:[
+      { d:'2026-09-19', t:'Corrective', n:'Re-pushed time-of-use schedule' },
+      { d:'2026-06-11', t:'Preventive', n:'Terminal inspection, 4 strings' } ] },
+
+  { id:'c9', site:'s9', value:1150000, start:'2026-06-16', end:'2027-06-15', stage:'active', owner:'Tunde Bello',
+    alerts:4, remote:4, avg:2.0, uptime:99.8, history:[
+      { d:'2026-10-02', t:'Preventive', n:'Commissioning follow-up, load test' } ] },
+
+  { id:'c10', site:'s10', value:880000, start:'2026-01-10', end:'2027-01-09', stage:'active', owner:'Amaka Obi',
+    alerts:19, remote:8, avg:4.8, uptime:95.2, history:[
+      { d:'2026-09-30', t:'Corrective', n:'Pump starter replaced, surge arrestor added' },
+      { d:'2026-04-02', t:'Preventive', n:'Borehole load profile review' } ] }
 ];
 
 const KIND = {
@@ -589,7 +698,7 @@ const ALERTS = [
 /* ============================================================
    State
    ============================================================ */
-const STORE = 'lumen.ops.v2';
+const STORE = 'lumen.ops.v3';
 const $  = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -602,8 +711,11 @@ function load(){
   }catch(e){}
   return {
     alerts: ALERTS.map(a => ({ ...a, status:'open', tech:null, dispatchedAt:null })),
+    contracts: CONTRACTS.map(c => ({ ...c })),
     truckRollsSaved: 23,
     sel: 'a1',
+    csel: 'c3',
+    cchip: 'all',
     filter: 'open',
     chip: 'all',
     q: '',
@@ -620,6 +732,25 @@ const icon = (id, cls='') => `<svg class="${cls}" aria-hidden="true"><use href="
 
 const TODAY = new Date('2026-12-07T04:10:00-08:00');
 const daysTo = iso => Math.ceil((new Date(iso + 'T00:00:00') - TODAY) / 86400000);
+
+/* money, in the way a Lagos installer says it out loud */
+function money(n){
+  if (n >= 1e6) return '₦' + (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+  if (n >= 1e3) return '₦' + Math.round(n / 1e3) + 'k';
+  return '₦' + n;
+}
+
+function cStatus(c){
+  if (c.stage === 'renewed' || c.stage === 'lost') return c.stage;
+  const d = daysTo(c.end);
+  if (d < 0) return 'lapsed';
+  if (d <= 30) return 'due';
+  return 'active';
+}
+function cSev(c){
+  const s = cStatus(c);
+  return s === 'lapsed' ? 'crit' : s === 'due' ? (daysTo(c.end) <= 14 ? 'high' : 'med') : 'low';
+}
 
 function hoursTxt(h){
   if (h < 1)  return Math.round(h * 60) + 'm';
@@ -667,6 +798,7 @@ function visibleAlerts(){
    Queue
    ============================================================ */
 function renderList(){
+  if (state.view === 'contracts') return renderContracts();
   const rows = $('#rows');
   const list = visibleAlerts();
   const total = state.alerts.filter(a => state.filter === 'all' ? true
@@ -712,9 +844,195 @@ function select(id){
 }
 
 /* ============================================================
+   Contracts
+   ============================================================ */
+function visibleContracts(){
+  const q = state.q.trim().toLowerCase(), c = state.cchip;
+  const list = state.contracts.filter(x => {
+    const st = cStatus(x);
+    if (c === 'due' && !(st === 'due' || st === 'lapsed')) return false;
+    if (c === 'lapsed' && st !== 'lapsed') return false;
+    if (c === 'renewed' && st !== 'renewed') return false;
+    if (q){
+      const s = site(x.site);
+      if (!(s.name + ' ' + s.area + ' ' + x.owner).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  const order = { lapsed:0, due:1, active:2, renewed:3, lost:4 };
+  list.sort((a, b) => order[cStatus(a)] - order[cStatus(b)] || daysTo(a.end) - daysTo(b.end));
+  return list;
+}
+
+function selectContract(id){
+  state.csel = id;
+  save();
+  renderList();
+  renderDetail();
+}
+
+function renderContracts(){
+  const rows = $('#rows');
+  const list = visibleContracts();
+  const total = state.contracts.length;
+  $('#list-count').textContent = list.length === total ? total : list.length + ' of ' + total;
+
+  if (!list.length){
+    rows.innerHTML = '<div class="empty">No contract matches that filter.</div>';
+    return;
+  }
+
+  rows.innerHTML = list.map(c => {
+    const s = site(c.site), st = cStatus(c), d = daysTo(c.end);
+    const dTxt = st === 'renewed' ? 'renewed' : st === 'lost' ? 'lost'
+               : d < 0 ? Math.abs(d) + 'd ago' : 'in ' + d + 'd';
+    const cls = d < 0 && st !== 'renewed' ? 'neg' : d <= 30 && st !== 'renewed' ? 'soon' : '';
+    return `<div class="row ${c.id === state.csel ? 'sel' : ''}" data-id="${c.id}" tabindex="0">
+      <div class="sev ${cSev(c)}"></div>
+      <div class="r-main">
+        <div class="r-site">${esc(s.name)}<span class="area">${esc(s.area)}</span></div>
+        <div class="c-val">${money(c.value)} / yr · ${esc(c.owner)}</div>
+      </div>
+      <div class="r-meta">
+        <span class="c-days ${cls}">${dTxt}</span>
+        <span class="stage ${st}">${st}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  $$('#rows .row').forEach(el => {
+    el.onclick = () => selectContract(el.dataset.id);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); selectContract(el.dataset.id); } };
+  });
+}
+
+function renderContractDetail(){
+  const c = state.contracts.find(x => x.id === state.csel) || state.contracts[0];
+  const s = site(c.site);
+  const st = cStatus(c);
+  const d = daysTo(c.end);
+  const visits = c.alerts - c.remote;
+  const box = $('#detail');
+
+  const stateLine = st === 'renewed' ? 'Renewed — next term starts ' + c.end
+                  : st === 'lost' ? 'Marked lost — site left the maintenance book'
+                  : st === 'lapsed' ? `Lapsed ${Math.abs(d)} days ago — the site is running unmonitored`
+                  : `Active — expires in ${d} ${d === 1 ? 'day' : 'days'}`;
+
+  box.innerHTML = `
+    <div class="d-head">
+      <div style="flex:1;min-width:0">
+        <div class="d-title">${esc(s.name)}</div>
+        <div class="d-sub">
+          <span>${esc(s.area)}</span><span class="dot"></span>
+          <span>${esc(s.brand)}</span><span class="dot"></span>
+          <span>${esc(s.batt)}</span>
+        </div>
+      </div>
+      <span class="stage ${st}">${st}</span>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h3>Contract</h3>
+        <dl class="facts">
+          <dt>Annual value</dt><dd>${money(c.value)}</dd>
+          <dt>Term</dt><dd>${c.start} → ${c.end}</dd>
+          <dt>Response SLA</dt><dd>${s.sla}h</dd>
+          <dt>Account owner</dt><dd style="font-family:inherit">${esc(c.owner)}</dd>
+          <dt>Status</dt><dd style="font-family:inherit;font-size:11.5px">${esc(stateLine)}</dd>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h3>Service record <span class="hint">last 12 months</span></h3>
+        <dl class="facts">
+          <dt>Alerts handled</dt><dd>${c.alerts}</dd>
+          <dt>Resolved remotely</dt><dd>${c.remote} <span style="color:var(--text-3)">(${Math.round(c.remote / c.alerts * 100)}%)</span></dd>
+          <dt>Site visits</dt><dd>${visits}</dd>
+          <dt>Average response</dt><dd>${c.avg}h <span style="color:var(--text-3)">/ ${s.sla}h</span></dd>
+          <dt>Uptime</dt><dd style="color:${c.uptime >= 99 ? 'var(--ok)' : c.uptime >= 97 ? 'var(--text)' : 'var(--high)'}">${c.uptime}%</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="brief">
+      <div class="h">Renewal brief — generated from service data</div>
+      <p>Over the last 12 months we handled <b>${c.alerts} alerts</b> on this site — <b>${c.remote}</b> resolved remotely,
+      <b>${visits}</b> site ${visits === 1 ? 'visit' : 'visits'}. Average response <b>${c.avg}h</b> against a
+      <b>${s.sla}h</b> SLA, uptime <b>${c.uptime}%</b>.
+      ${c.reminded ? ' A reminder was already sent to the account owner.' : ''}</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3>Service history</h3>
+      <div class="history">
+        ${c.history.map(h => `<div class="hitem">
+          <div class="d">${h.d}</div>
+          <div><div class="t">${esc(h.t)}</div><div class="n">${esc(h.n)}</div></div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="actions">
+      ${st === 'renewed' || st === 'lost' ? `
+        <button class="btn ghost" id="c-undo">${icon('i-undo')}Reopen contract</button>
+      ` : `
+        <button class="btn accent" id="c-remind">${icon('i-send')}Send reminder</button>
+        <button class="btn ghost" id="c-call">Log call</button>
+        <button class="btn primary" id="c-renew">${icon('i-check')}Mark renewed</button>
+        <button class="btn danger" id="c-lost">Mark lost</button>
+      `}
+    </div>
+  `;
+
+  const bind = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  bind('#c-remind', () => contractAction(c.id, 'remind'));
+  bind('#c-call',   () => contractAction(c.id, 'call'));
+  bind('#c-renew',  () => contractAction(c.id, 'renew'));
+  bind('#c-lost',   () => contractAction(c.id, 'lost'));
+  bind('#c-undo',   () => contractAction(c.id, 'undo'));
+}
+
+function addYear(iso){
+  const d = new Date(iso + 'T00:00:00');
+  d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function contractAction(id, action){
+  const c = state.contracts.find(x => x.id === id);
+  const s = site(c.site);
+
+  if (action === 'remind'){
+    c.reminded = true;
+    toast('Reminder sent to ' + c.owner + ' about ' + s.name);
+  } else if (action === 'call'){
+    c.reminded = true;
+    c.negotiating = true;
+    toast('Call logged — ' + s.name + ' moved to in conversation');
+  } else if (action === 'renew'){
+    const base = cStatus(c) === 'lapsed' ? new Date().toISOString().slice(0, 10) : c.end;
+    c.end = addYear(base);
+    c.value = Math.round(c.value * 1.08 / 1000) * 1000;
+    c.stage = 'renewed';
+    toast(s.name + ' renewed at ' + money(c.value) + ' — 8% uplift');
+  } else if (action === 'lost'){
+    c.stage = 'lost';
+    toast(s.name + ' marked lost. That is ' + money(c.value) + ' of annual recurring revenue gone.');
+  } else if (action === 'undo'){
+    c.stage = 'due';
+    toast('Contract reopened');
+  }
+  save();
+  renderAll();
+}
+
+/* ============================================================
    Detail
    ============================================================ */
 function renderDetail(){
+  if (state.view === 'contracts') return renderContractDetail();
   const a = state.alerts.find(x => x.id === state.sel);
   const box = $('#detail');
   if (!a){ box.innerHTML = '<div class="empty">Select an alert from the queue.</div>'; return; }
@@ -924,7 +1242,10 @@ function resolveAlert(id){
 function renderKpis(){
   const open = state.alerts.filter(a => a.status === 'open');
   const risk = open.filter(a => { const i = slaInfo(a); return i.cls === 'over' || i.cls === 'soon'; }).length;
-  const renew = SITES.filter(s => daysTo(s.amc) <= 30).length;
+  const renew = state.contracts.filter(c => {
+    const st = cStatus(c);
+    return st === 'due' || st === 'lapsed';
+  }).length;
 
   $('#k-open').textContent  = open.length;
   $('#k-risk').textContent  = risk;
@@ -951,14 +1272,51 @@ function toast(msg){
   toastTimer = setTimeout(() => el.classList.remove('on'), 3000);
 }
 
-function renderAll(){ renderKpis(); renderList(); renderDetail(); }
+function applyView(){
+  const isC = state.view === 'contracts';
+  $('#tabs').hidden = isC;
+  $('#chips').hidden = isC;
+  $('#cchips').hidden = !isC;
+  $('#list-heading').textContent = isC ? 'Maintenance contracts' : 'Triage queue';
+  $('#q').placeholder = isC ? 'Search site, area or account owner…' : 'Search site, area or issue…';
+  $$('#viewsw button').forEach(b => b.classList.toggle('on', b.dataset.view === state.view));
+}
+
+function renderAll(){ applyView(); renderKpis(); renderList(); renderDetail(); }
 
 /* KPIs are drill-downs */
 $$('#kpis [data-kpi]').forEach(btn => {
   btn.onclick = () => {
     const k = btn.dataset.kpi;
+    if (k === 'renew'){
+      state.view = 'contracts';
+      state.cchip = 'due';
+      save(); renderAll();
+      return;
+    }
+    if (state.view !== 'alerts') state.view = 'alerts';
     state.filter = state.filter === k ? 'open' : k;
-    save(); renderKpis(); renderList();
+    save(); renderAll();
+  };
+});
+
+/* module switch */
+$$('#viewsw button').forEach(b => {
+  b.onclick = () => {
+    state.view = b.dataset.view;
+    state.q = '';
+    $('#q').value = '';
+    save(); renderAll();
+  };
+});
+
+/* contract chips */
+$$('#cchips .chip').forEach(c => {
+  c.onclick = () => {
+    $$('#cchips .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    state.cchip = c.dataset.cchip;
+    save(); renderList();
   };
 });
 

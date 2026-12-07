@@ -6,6 +6,8 @@ Built as a single static page. No build step, no dependencies, no backend.
 
 ![Dark mode](preview-dark.png)
 
+![Contracts](preview-contracts.png)
+
 ![Light mode](preview-light.png)
 
 ---
@@ -40,6 +42,13 @@ This prototype tests that workflow before any of the hard parts (telemetry inges
 - dispatch confirmation, job card, part reservation, stock decrement
 - KPIs update immediately; the alert leaves the open queue
 
+**Contracts and renewals**
+- every site's AMC: annual value, term, SLA, account owner, expiry in plain days
+- status derived from the calendar — active, due ≤30d, lapsed — never hand-maintained
+- **renewal brief**: a paragraph generated from the last 12 months of service data (alerts handled, resolved remotely, average response, uptime) — the argument for renewing, written for you
+- reminders, call logging, mark renewed (extends the term, applies an uplift) or mark lost
+- revenue at risk rolls up into the header KPI
+
 **Chrome**
 - light/dark, clickable KPI drill-downs, keyboard `/` to search, `Esc` to close
 - state persists in `localStorage`
@@ -62,7 +71,7 @@ There is no backend, no auth, no real telemetry and no multi-tenancy yet.
 
 ## Roadmap
 
-1. Contracts and renewals view — expiry, reminder queue, renewal pipeline
+1. ~~Contracts and renewals view — expiry, reminder queue, renewal pipeline~~ (done)
 2. One real telemetry adapter (Victron VRM or SolarMAN Business), starting read-only
 3. Multi-tenant backend, role separation (owner / dispatcher / technician)
 4. Technician mobile view that works offline and syncs on reconnect
