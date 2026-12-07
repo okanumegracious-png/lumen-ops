@@ -14,5 +14,8 @@ desktop.ini
 .env
 .env.*
 
-# Dependencies (if this ever gains a build step)
+# Dependencies
 node_modules/
+
+# Netlify local state
+.netlify/
