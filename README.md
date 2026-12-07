@@ -46,7 +46,8 @@ The netlify.toml configuration runs Prisma migrations during production builds o
 
 Set these in Netlify for the Production deploy context:
 
-- DATABASE_URL: Neon pooled PostgreSQL connection string
+- DATABASE_URL: Neon pooled PostgreSQL connection string (host includes `-pooler`)
+- DIRECT_URL: Neon direct, non-pooled PostgreSQL connection string for Prisma migrations
 - BOOTSTRAP_ADMIN_EMAIL: email address for the initial Lumen platform administrator
 - BOOTSTRAP_ADMIN_PASSWORD: unique password with at least 14 characters
 - APP_URL: the deployed Netlify site URL, including https://
