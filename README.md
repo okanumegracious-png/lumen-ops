@@ -47,6 +47,6 @@ This first foundation establishes the app shell, relational schema, company appl
 
 ## Render deployment
 
-The Render Blueprint in render.yaml defines a Frankfurt web service and a separate managed PostgreSQL database. The service runs Prisma migrations before starting. BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD must be supplied as secrets during the first Render sync. The administrator seed is run once from the Render Shell with `npm run db:seed` after the first successful deployment. Never use prisma db push against production.
+The Render Blueprint in render.yaml defines a Frankfurt web service and a separate managed PostgreSQL database. It uses a small paid web compute plan and the smallest current PostgreSQL compute plan. The service runs Prisma migrations in its pre-deploy step and provisions the platform administrator once after its first successful deployment using the supplied BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD secrets. Automatic deploys are disabled until the initial release is verified.
 
-The current Blueprint uses a Starter web service and Basic 256 MB PostgreSQL. Review Render's current pricing before approving resource creation. Automatic deploys are disabled until the initial release is verified.
+Review the proposed Render resources and current pricing before approving creation. Never use prisma db push against production.
