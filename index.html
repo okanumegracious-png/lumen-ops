@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lumen Power — Ops Console</title>
+<style>
+  /* ============================================================
+     Tokens
+     ============================================================ */
+  :root[data-theme="dark"]{
+    --bg:#0a0d15; --panel:#10141e; --panel-2:#151a26; --panel-3:#1a2030;
+    --line:#232a3b; --line-soft:#1a2030;
+    --text:#e8ecf6; --text-2:#aab4ca; --text-3:#7a849d;
+    --accent:#5b7cfa; --accent-ink:#0a0d15; --accent-soft:rgba(91,124,250,.12);
+    --crit:#ff6b7a; --crit-soft:rgba(255,107,122,.10);
+    --high:#f79009; --high-soft:rgba(247,144,9,.10);
+    --med:#fdb022;  --med-soft:rgba(253,176,34,.09);
+    --low:#5aa2ff;  --low-soft:rgba(90,162,255,.10);
+    --ok:#2ecc8f;   --ok-soft:rgba(46,204,143,.10);
+    --grid:#1c2333;
+    --range-ok:1;
+  }
+  :root[data-theme="light"]{
+    --bg:#f4f6fa; --panel:#ffffff; --panel-2:#f7f9fc; --panel-3:#eef1f8;
+    --line:#e2e6ef; --line-soft:#ebeef5;
+    --text:#141926; --text-2:#4c5772; --text-3:#77829b;
+    --accent:#2f55d4; --accent-ink:#ffffff; --accent-soft:rgba(47,85,212,.08);
+    --crit:#c81e3a; --crit-soft:rgba(200,30,58,.07);
+    --high:#a8500a; --high-soft:rgba(168,80,10,.07);
+    --med:#8a5a00;  --med-soft:rgba(138,90,0,.07);
+    --low:#1d4ed8;  --low-soft:rgba(29,78,216,.07);
+    --ok:#06735a;   --ok-soft:rgba(6,115,90,.07);
+    --grid:#e7eaf1;
+    --range-ok:1;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    overflow:hidden;transition:background .18s ease,color .18s ease;
+  }
+  button{font:inherit;color:inherit}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+  .app{display:grid;grid-template-rows:56px 1fr 30px;height:100vh}
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .top{
+    display:flex;align-items:center;gap:20px;padding:0 18px 0 20px;
+    border-bottom:1px solid var(--line);background:var(--panel);
+  }
+  .mark{
+    width:26px;height:26px;border-radius:7px;background:var(--accent);
+    display:grid;place-items:center;color:var(--accent-ink);flex:none;
+  }
+  .mark svg{width:15px;height:15px}
+  .brand{display:flex;flex-direction:column;gap:1px}
+  .brand b{font-size:12.5px;letter-spacing:.16em;font-weight:700;line-height:1.1}
+  .brand span{font-size:9px;letter-spacing:.22em;color:var(--text-3);font-weight:500}
+  .env{
+    display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.08em;
+    color:var(--text-2);border:1px solid var(--line);border-radius:999px;padding:3px 9px 3px 7px;
+  }
+  .env i{width:5px;height:5px;border-radius:50%;background:var(--ok);display:block}
+
+  .kpis{display:flex;gap:2px;margin-left:22px}
+  .kpi{
+    display:flex;flex-direction:column;gap:2px;padding:6px 14px;border-radius:8px;
+    border:1px solid transparent;background:transparent;text-align:left;
+    transition:background .14s ease,border-color .14s ease;
+  }
+  .kpi .v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+         font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:9px;letter-spacing:.14em;color:var(--text-3);text-transform:uppercase;font-weight:600;white-space:nowrap}
+  button.kpi{cursor:pointer}
+  button.kpi:hover{background:var(--panel-2);border-color:var(--line)}
+  button.kpi.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+  .kpi.warn .v{color:var(--crit)}
+  .kpi.accent .v{color:var(--accent)}
+  .kpi.good .v{color:var(--ok)}
+
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .seg{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+  .seg button{
+    display:grid;place-items:center;width:26px;height:24px;border:0;border-radius:6px;
+    background:transparent;color:var(--text-3);cursor:pointer;
+  }
+  .seg button.on{background:var(--panel);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+  .seg svg{width:14px;height:14px}
+  .icon-btn{
+    display:grid;place-items:center;width:30px;height:30px;border:1px solid transparent;
+    border-radius:8px;background:transparent;color:var(--text-2);cursor:pointer
+  }
+  .icon-btn:hover{background:var(--panel-2);border-color:var(--line);color:var(--text)}
+  .icon-btn svg{width:15px;height:15px}
+  .vsep{width:1px;height:20px;background:var(--line);margin:0 6px}
+  .avatar{
+    width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+    display:grid;place-items:center;font-size:11px;font-weight:700;cursor:pointer
+  }
+
+  /* ============================================================
+     Layout
+     ============================================================ */
+  .main{display:grid;grid-template-columns:392px 1fr;min-height:0}
+  .list{
+    display:flex;flex-direction:column;min-height:0;
+    border-right:1px solid var(--line);background:var(--panel-2);
+  }
+
+  .list-hd{padding:14px 14px 0;background:var(--panel-2)}
+  .list-title{display:flex;align-items:baseline;gap:8px;margin-bottom:11px;padding:0 2px}
+  .list-title h2{
+    margin:0;font-size:10px;letter-spacing:.16em;color:var(--text-2);
+    text-transform:uppercase;font-weight:700
+  }
+  .list-title .count{font-size:10.5px;color:var(--text-3);font-family:ui-monospace,monospace}
+
+  .search{
+    display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:9px;
+  }
+  .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .search svg{width:13px;height:13px;color:var(--text-3);flex:none}
+  .search input{
+    flex:1;border:0;outline:0;background:transparent;color:var(--text);font-size:12.5px;min-width:0
+  }
+  .search input::placeholder{color:var(--text-3)}
+  .search kbd{
+    font-family:ui-monospace,monospace;font-size:9.5px;color:var(--text-3);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px
+  }
+
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;font-size:11px;font-weight:500;color:var(--text-2);background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;white-space:nowrap
+  }
+  .chip:hover{color:var(--text);border-color:var(--text-3)}
+  .chip.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+
+  .tabs{
+    display:flex;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);
+    background:var(--panel-2)
+  }
+  .tab{
+    position:relative;background:transparent;border:0;cursor:pointer;
+    padding:9px 0 10px;font-size:11.5px;font-weight:500;color:var(--text-3);
+  }
+  .tab:hover{color:var(--text-2)}
+  .tab.on{color:var(--text);font-weight:650}
+  .tab.on:after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+    background:var(--accent);border-radius:2px 2px 0 0
+  }
+  .tab .n{
+    font-family:ui-monospace,monospace;font-size:10px;margin-left:5px;
+    color:var(--text-3);background:var(--panel-3);border-radius:4px;padding:1px 4px
+  }
+
+  .rows{overflow:auto;flex:1;padding:4px 0 12px}
+
+  .row{
+    display:grid;grid-template-columns:3px 1fr auto;gap:11px;
+    margin:2px 8px;padding:10px 10px 10px 8px;border-radius:8px;
+    cursor:pointer;position:relative;border:1px solid transparent
+  }
+  .row:hover{background:var(--panel)}
+  .row.sel{background:var(--panel);border-color:var(--line)}
+  .row.sel:before{
+    content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;
+    background:var(--accent);border-radius:2px
+  }
+  .sev{width:3px;border-radius:99px;align-self:center;height:calc(100% - 6px)}
+  .sev.crit{background:var(--crit)}
+  .sev.high{background:var(--high)}
+  .sev.med{background:var(--med)}
+  .sev.low{background:var(--low)}
+
+  .r-main{min-width:0}
+  .r-site{
+    display:flex;align-items:center;gap:7px;font-weight:600;font-size:12.5px;
+    letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+  .r-site .area{font-size:10px;font-weight:500;color:var(--text-3);letter-spacing:.02em}
+  .r-issue{
+    display:flex;align-items:center;gap:6px;margin-top:3px;
+    color:var(--text-2);font-size:11.5px;min-width:0
+  }
+  .r-issue svg{width:12px;height:12px;flex:none;opacity:.85}
+  .r-issue span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .r-meta{text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .age{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--text-3)}
+  .sla{
+    display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;
+    font-family:ui-monospace,monospace;letter-spacing:.01em
+  }
+  .sla svg{width:10px;height:10px}
+  .sla.ok{color:var(--text-3);font-weight:500}
+  .sla.soon{color:var(--high)}
+  .sla.over{color:var(--crit)}
+  .sla.done{color:var(--accent);font-weight:500}
+
+  .empty{padding:44px 24px;text-align:center;color:var(--text-3);font-size:12px}
+
+  /* ============================================================
+     Detail
+     ============================================================ */
+  .detail{overflow:auto;padding:22px 26px 30px;min-height:0;background:var(--bg)}
+  .d-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+  .d-title{font-size:19px;font-weight:650;letter-spacing:-.015em;line-height:1.25}
+  .d-sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--text-2);font-size:11.5px;margin-top:5px}
+  .d-sub .dot{width:3px;height:3px;border-radius:50%;background:var(--text-3)}
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;
+    letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:5px;border:1px solid
+  }
+  .badge svg{width:11px;height:11px}
+  .badge.crit{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,transparent);background:var(--crit-soft)}
+  .badge.high{color:var(--high);border-color:color-mix(in srgb,var(--high) 40%,transparent);background:var(--high-soft)}
+  .badge.med{color:var(--med);border-color:color-mix(in srgb,var(--med) 40%,transparent);background:var(--med-soft)}
+  .badge.low{color:var(--low);border-color:color-mix(in srgb,var(--low) 40%,transparent);background:var(--low-soft)}
+
+  .cols{display:grid;grid-template-columns:1.05fr 1fr;gap:12px}
+  @media (max-width:1180px){ .cols{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px
+  }
+  .card h3{
+    margin:0 0 12px;font-size:9.5px;letter-spacing:.16em;color:var(--text-3);
+    text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:7px
+  }
+  .card h3 .hint{
+    margin-left:auto;font-size:9.5px;letter-spacing:.04em;text-transform:none;
+    color:var(--text-3);font-weight:500;display:inline-flex;align-items:center;gap:5px
+  }
+  .card h3 svg{width:12px;height:12px;flex:none}
+
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:12px}
+  .facts dt{color:var(--text-3);font-weight:500}
+  .facts dd{margin:0;text-align:right;font-family:ui-monospace,monospace;font-size:11.5px;font-variant-numeric:tabular-nums}
+
+  /* chart */
+  .chart-wrap{display:grid;grid-template-columns:34px 1fr;gap:8px;margin-top:2px}
+  .yaxis{
+    display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;
+    height:96px;font-family:ui-monospace,monospace;font-size:9px;color:var(--text-3);
+    padding:0 2px 0 0
+  }
+  .plot{position:relative;height:96px}
+  .gridlines{position:absolute;inset:0}
+  .gridlines i{position:absolute;left:0;right:0;height:1px;background:var(--grid)}
+  .bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
+  .bar{flex:1;position:relative;border-radius:2px 2px 0 0;background:var(--text-3);opacity:.55;transition:opacity .12s}
+  .bar:hover{opacity:1}
+  .bar.bad{background:var(--crit);opacity:.85}
+  .bar.bad:hover{opacity:1}
+  .chart-foot{
+    display:flex;justify-content:space-between;margin-top:7px;padding-left:42px;
+    font-family:ui-monospace,monospace;font-size:9px;color:var(--text-3)
+  }
+  .tt{
+    position:fixed;z-index:50;pointer-events:none;background:var(--panel-3);
+    border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:10.5px;
+    color:var(--text);box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;transition:opacity .1s;
+    font-family:ui-monospace,monospace;white-space:nowrap
+  }
+  .tt.on{opacity:1}
+
+  .cause{
+    margin-top:12px;border:1px solid color-mix(in srgb,var(--high) 26%,transparent);
+    background:var(--high-soft);border-radius:10px;padding:13px 16px
+  }
+  .cause .h{
+    display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--high);font-weight:700;margin-bottom:7px
+  }
+  .cause .h svg{width:12px;height:12px}
+  .cause p{margin:0;font-size:12.5px;line-height:1.6;color:var(--text)}
+
+  /* techs */
+  .techs{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+  .tech{
+    display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--line);
+    border-radius:8px;background:var(--panel-2);cursor:pointer;text-align:left;width:100%
+  }
+  .tech:hover{border-color:var(--text-3)}
+  .tech.on{border-color:var(--accent);background:var(--accent-soft)}
+  .av{
+    width:27px;height:27px;border-radius:50%;display:grid;place-items:center;flex:none;
+    font-size:10.5px;font-weight:700;background:var(--panel-3);color:var(--text-2);
+    border:1px solid var(--line)
+  }
+  .tech.on .av{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .t-name{font-weight:600;font-size:12.5px}
+  .t-meta{color:var(--text-3);font-size:10.5px;margin-top:1px}
+  .t-right{margin-left:auto;text-align:right;font-family:ui-monospace,monospace;font-size:10px;color:var(--text-3)}
+  .t-right .ok{color:var(--ok)}
+  .t-right .no{color:var(--high)}
+
+  /* dispatch summary — left aligned grid */
+  .dgrid{display:grid;grid-template-columns:104px 1fr;gap:7px 14px;font-size:12px}
+  .dgrid dt{color:var(--text-3);font-weight:500}
+  .dgrid dd{margin:0;color:var(--text);font-family:ui-monospace,monospace;font-size:11.5px}
+
+  .actions{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
+    border-radius:8px;padding:9px 15px;cursor:pointer;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);transition:background .14s,border-color .14s
+  }
+  .btn svg{width:13px;height:13px}
+  .btn:hover{background:var(--panel-3)}
+  .btn.primary{background:var(--ok);border-color:var(--ok);color:#04140f}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.accent{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.accent:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent;color:var(--text-2)}
+  .btn.ghost:hover{background:var(--panel-2);color:var(--text)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+  .btn.primary:disabled{background:var(--panel-3);border-color:var(--line);color:var(--text-3)}
+
+  /* footer */
+  .foot{
+    display:flex;align-items:center;gap:12px;padding:0 18px;border-top:1px solid var(--line);
+    background:var(--panel);font-size:10px;color:var(--text-3);letter-spacing:.02em
+  }
+  .foot .sep{width:1px;height:12px;background:var(--line)}
+  .foot .by{margin-left:auto;color:var(--text-2);font-weight:500}
+  .foot .by b{color:var(--text);font-weight:600}
+
+  /* modal / toast */
+  .scrim{
+    position:fixed;inset:0;background:rgba(6,8,14,.55);backdrop-filter:blur(2px);
+    display:none;place-items:center;z-index:40
+  }
+  .scrim.on{display:grid}
+  .modal{
+    width:min(470px,92vw);background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35)
+  }
+  .modal h2{margin:0 0 4px;font-size:15.5px;letter-spacing:-.01em}
+  .modal .sub{margin:0 0 16px;color:var(--text-2);font-size:11.5px}
+  .modal .dgrid{border-top:1px solid var(--line-soft);padding-top:12px}
+
+  .toast{
+    position:fixed;left:50%;bottom:44px;transform:translate(-50%,14px);
+    background:var(--panel-3);border:1px solid var(--line);color:var(--text);
+    padding:9px 16px;border-radius:8px;font-size:12px;opacity:0;transition:.2s;
+    pointer-events:none;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.28)
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:3px solid var(--panel-2)}
+  ::-webkit-scrollbar-thumb:hover{background:var(--text-3)}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2.5"/><path d="M21 11v2"/><path d="M6 11v2M10 11v2"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20v-3M9 20v-7M14 20V9M19 20V5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M12 3v18M8 21l4-18 4 18M5 8h14M5 14h14"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 9v5M12 17.5v.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a5 5 0 0 1 0 10H8"/><path d="m7 6-4 4 4 4"/></symbol>
+    <symbol id="i-snooze" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M9 3h6M10 10h4l-4 4h4"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <header class="top">
+    <div class="mark"><svg><use href="#i-bolt"/></svg></div>
+    <div class="brand"><b>LUMEN POWER</b><span>OPS CONSOLE</span></div>
+    <span class="env"><i></i>Lagos · 10 sites</span>
+
+    <div class="kpis" id="kpis">
+      <button class="kpi warn" data-kpi="open"><span class="v" id="k-open">0</span><span class="l">Open alerts</span></button>
+      <button class="kpi warn" data-kpi="risk"><span class="v" id="k-risk">0</span><span class="l">SLA at risk</span></button>
+      <div class="kpi good" title="Alerts resolved remotely this month — no truck sent"><span class="v" id="k-trucks">0</span><span class="l">Truck rolls saved</span></div>
+      <button class="kpi accent" data-kpi="renew"><span class="v" id="k-renew">0</span><span class="l">Renewals ≤30d</span></button>
+    </div>
+
+    <div class="top-right">
+      <div class="seg" id="theme">
+        <button data-t="dark" title="Dark"><svg><use href="#i-moon"/></svg></button>
+        <button data-t="light" title="Light"><svg><use href="#i-sun"/></svg></button>
+      </div>
+      <span class="vsep"></span>
+      <button class="icon-btn" title="Settings"><svg><use href="#i-sliders"/></svg></button>
+      <div class="avatar" title="Gracious — admin">G</div>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="list">
+      <div class="list-hd">
+        <div class="list-title">
+          <h2>Triage queue</h2>
+          <span class="count" id="list-count">0</span>
+        </div>
+        <label class="search">
+          <svg><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="Search site, area or issue…" autocomplete="off" />
+          <kbd>/</kbd>
+        </label>
+        <div class="chips" id="chips">
+          <button class="chip on" data-chip="all">All</button>
+          <button class="chip" data-chip="critical">Critical</button>
+          <button class="chip" data-chip="battery">Battery</button>
+          <button class="chip" data-chip="comms">Comms</button>
+          <button class="chip" data-chip="pv">PV</button>
+          <button class="chip" data-chip="thermal">Thermal</button>
+        </div>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-filter="open">Open<span class="n" id="n-open">0</span></button>
+        <button class="tab" data-filter="dispatched">Dispatched<span class="n" id="n-disp">0</span></button>
+        <button class="tab" data-filter="all">All</button>
+      </div>
+      <div class="rows" id="rows"></div>
+    </aside>
+
+    <section class="detail" id="detail"></section>
+  </div>
+
+  <footer class="foot">
+    <span>Lumen Power · demo data</span>
+    <span class="sep"></span>
+    <span id="foot-clock">—</span>
+    <span class="by">Built by <b>Gracious</b></span>
+  </footer>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div class="tt" id="tt"></div>
+
+<script>
+/* ============================================================
+   Data
+   ============================================================ */
+const TECH = [
+  { id:'t1', name:'Emeka Okonkwo', initials:'EO', km:6,  van:['batt200'], skills:['victron','deye'], shift:'on' },
+  { id:'t2', name:'Ngozi Kalu',    initials:'NK', km:3,  van:['batt200','mppt'], skills:['victron','growatt'], shift:'on' },
+  { id:'t3', name:'Tunde Adeyemi', initials:'TA', km:14, van:['mppt'], skills:['deye','solis'], shift:'on' },
+  { id:'t4', name:'Sule Musa',     initials:'SM', km:21, van:['batt200'], skills:['all'], shift:'on' }
+];
+
+const PART = {
+  batt200:{ label:'Felicity 200Ah', stock:3, van:'batt200' },
+  us3000:{ label:'Pylontech US3000', stock:2 },
+  us5000:{ label:'Pylontech US5000', stock:1 },
+  board8kw:{ label:'Deye 8kW control board', stock:0 },
+  mppt:{ label:'MPPT 150/35', stock:4, van:'mppt' }
+};
+
+const SITES = [
+  { id:'s1',  name:'Marina Pharmacy',       area:'Lagos Island',    brand:'Victron MultiPlus II', batt:'4× Pylontech US3000', commissioned:'2023-04-11', amc:'2026-12-19', sla:4 },
+  { id:'s2',  name:'Cedar Clinic',          area:'Lekki Phase 1',   brand:'Deye 8kW',             batt:'6× Felicity 200Ah',   commissioned:'2022-11-02', amc:'2027-03-04', sla:2 },
+  { id:'s3',  name:'Bourdillon Apartments', area:'Ikoyi',           brand:'Growatt SPH 8000',     batt:'8× Pylontech US3000', commissioned:'2024-01-19', amc:'2026-12-08', sla:8 },
+  { id:'s4',  name:'Sunview Estate Gate',   area:'Ajah',            brand:'Deye 12kW',            batt:'4× Felicity 200Ah',   commissioned:'2022-06-27', amc:'2027-01-30', sla:8 },
+  { id:'s5',  name:'MedPlus Diagnostics',   area:'Yaba',            brand:'Victron MultiPlus II', batt:'6× Pylontech US5000', commissioned:'2023-09-14', amc:'2026-12-02', sla:2 },
+  { id:'s6',  name:'ColdRoom 4 — Frozen',   area:'Surulere',        brand:'Growatt 5kW',          batt:'3× Tubular 220Ah',    commissioned:'2021-08-05', amc:'2027-02-17', sla:4 },
+  { id:'s7',  name:'Adeola Law Chambers',   area:'Victoria Island', brand:'Solis 6kW',            batt:'4× Felicity 200Ah',   commissioned:'2024-05-22', amc:'2026-12-27', sla:24 },
+  { id:'s8',  name:'Bright Star Schools',   area:'Ogba',            brand:'Deye 5kW',             batt:'4× Tubular 220Ah',    commissioned:'2022-02-08', amc:'2027-04-11', sla:24 },
+  { id:'s9',  name:'GRA Guest House',       area:'Ikeja',           brand:'Victron MultiPlus II', batt:'4× Pylontech US3000', commissioned:'2023-12-01', amc:'2027-06-15', sla:8 },
+  { id:'s10', name:'Kola Water Works',      area:'Ikorodu',         brand:'Deye 8kW',             batt:'6× Tubular 220Ah',    commissioned:'2022-09-30', amc:'2027-01-09', sla:4 }
+];
+
+const KIND = {
+  battery:  { icon:'i-battery', label:'Battery',  group:'battery' },
+  inverter: { icon:'i-bolt',    label:'Inverter', group:'power' },
+  comms:    { icon:'i-signal',  label:'Comms',    group:'comms' },
+  pv:       { icon:'i-sun',     label:'PV',       group:'pv' },
+  load:     { icon:'i-plug',    label:'Load',     group:'power' },
+  thermal:  { icon:'i-thermo',  label:'Thermal',  group:'thermal' },
+  grid:     { icon:'i-grid',    label:'Grid',     group:'power' },
+  firmware: { icon:'i-chip',    label:'Firmware', group:'power' }
+};
+
+/* metric drives the y-axis, the unit and the tooltip */
+const ALERTS = [
+  { id:'a1', site:'s2', sev:'crit', kind:'battery',
+    title:'Battery string B — 0.9V/cell drop under load',
+    detail:'String B sags 2.1V below string A within 40s of a 1.6kW load. Charge acceptance down 22% vs last week.',
+    age:2.4, part:'batt200',
+    metric:{ label:'Battery voltage', unit:'V', min:44, max:54 },
+    trace:[52.1,52.4,52.2,51.8,50.9,49.4,47.8,46.2,45.1,44.6,44.3,44.1],
+    cause:'One weak cell in string B (cell 3 reads 2.74V at rest). The string will not survive the next deep cycle — replace the 200Ah block before the clinic loses cold chain.' },
+
+  { id:'a2', site:'s4', sev:'crit', kind:'inverter',
+    title:'Inverter fault F08 — DC bus overvoltage',
+    detail:'Unit tripped 3× in 6h during bulk charge. Bus peaked at 412V against a 400V limit.',
+    age:5.1, part:'board8kw',
+    metric:{ label:'DC bus voltage', unit:'V', min:340, max:420 },
+    trace:[398,404,412,352,344,341,346,409,351,342,344,343],
+    cause:'Failing MPPT bulk stage on the 8kW board. No board in Lagos stock — pull the Ikorodu spare or escalate to Deye for a 48h part.' },
+
+  { id:'a3', site:'s5', sev:'high', kind:'load',
+    title:'Night load spike — 2.1kW above baseline',
+    detail:'Between 23:40 and 04:10 the site drew 2.1kW above its 90-day night baseline, on battery only.',
+    age:8.6, part:null,
+    metric:{ label:'Night load', unit:'kW', min:0, max:5 },
+    trace:[1.2,1.1,1.3,3.4,3.6,3.7,3.6,3.2,1.5,1.3,1.1,1.2],
+    cause:'Load that is not on the clinic circuit list — possibly a neighbour tapped the DB, or an AC was left running. Send an electrician, not a battery tech.' },
+
+  { id:'a4', site:'s3', sev:'high', kind:'pv',
+    title:'PV string 3 underperforming by 38%',
+    detail:'String 3 produces 38% less than strings 1 and 2 at matched irradiance, 9 days running.',
+    age:31, part:'mppt',
+    metric:{ label:'String 3 output', unit:'kW', min:0, max:4 },
+    trace:[3.1,3.3,3.4,3.3,2.1,1.9,1.8,1.9,1.9,1.8,1.8,1.9],
+    cause:'Likely a failed bypass diode or partial shade fault on the west array. Check the string 3 MC4 pair and diode before replacing the tracker.' },
+
+  { id:'a5', site:'s1', sev:'high', kind:'battery',
+    title:'SOC reaches 40% by 21:00, four nights running',
+    detail:'Battery exhausted 3h earlier than the 90-day norm. Charging window 11:00–15:00 shows a 26% shortfall.',
+    age:53, part:null,
+    metric:{ label:'State of charge', unit:'%', min:0, max:100 },
+    trace:[96,88,64,46,41,40,39,38,62,80,90,94],
+    cause:'Either a failing battery or the inverter is never reaching absorption. Pull the 7-day charge log before quoting a replacement — 40% of these turn out to be settings drift.' },
+
+  { id:'a6', site:'s10', sev:'high', kind:'comms',
+    title:'Comms lost for 6h — no telemetry',
+    detail:'Logger stopped reporting at 02:14. Site runs a 4h SLA.',
+    age:6.2, part:null,
+    metric:{ label:'Logger heartbeat', unit:'min', min:0, max:10 },
+    trace:[5,5,5,4,0,0,0,0,0,0,0,0],
+    cause:'Logger or SIM, not the plant. Most likely the dongle lost the network — call the site manager before rolling a truck.' },
+
+  { id:'a7', site:'s6', sev:'med', kind:'thermal',
+    title:'Battery temperature 47°C at 14:00',
+    detail:'Chamber ambient is 41°C; the battery bank sits in the same room as the compressor wall.',
+    age:27, part:null,
+    metric:{ label:'Battery temp', unit:'°C', min:28, max:54 },
+    trace:[38,41,44,47,48,47,45,43,41,39,38,37],
+    cause:'Thermal, not electrical. Move the bank off the compressor wall or add extraction — cheap fix that roughly doubles battery life in this room.' },
+
+  { id:'a8', site:'s8', sev:'med', kind:'grid',
+    title:'Grid charging at 04:00 despite schedule',
+    detail:'Six nights of off-schedule 04:00 grid charging, each pulling about 4.8kWh.',
+    age:74, part:null,
+    metric:{ label:'Grid import', unit:'kWh', min:0, max:6 },
+    trace:[0.4,0.3,0.2,0.2,4.8,4.9,0.3,0.2,0.2,0.1,0.2,0.2],
+    cause:'Someone changed the time-of-use schedule on the inverter panel. Re-push the correct profile remotely — no site visit needed.' },
+
+  { id:'a9', site:'s7', sev:'low', kind:'inverter',
+    title:'Fan runtime 3× normal',
+    detail:'Inverter fan ran 9.4h/day against a 3.1h baseline for three days.',
+    age:96, part:null,
+    metric:{ label:'Fan runtime', unit:'h/day', min:0, max:12 },
+    trace:[3.2,3.0,3.4,4.1,6.8,8.1,8.6,8.2,5.4,4.0,3.6,3.3],
+    cause:'Dust on the heatsink — Lagos dry season. Book a clean at the next visit; do not roll a truck for this alone.' },
+
+  { id:'a10', site:'s9', sev:'low', kind:'firmware',
+    title:'Firmware drift — inverter two versions behind',
+    detail:'Unit runs 1.4.7; current stable is 1.4.9. No faults recorded.',
+    age:120, part:null,
+    metric:null,
+    trace:[],
+    cause:'Bundle into the quarterly maintenance window. Remote update is possible but needs the site on a stable link for ~40 minutes.' }
+];
+
+/* ============================================================
+   State
+   ============================================================ */
+const STORE = 'lumen.ops.v2';
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE);
+    if (raw) return JSON.parse(raw);
+  }catch(e){}
+  return {
+    alerts: ALERTS.map(a => ({ ...a, status:'open', tech:null, dispatchedAt:null })),
+    truckRollsSaved: 23,
+    sel: 'a1',
+    filter: 'open',
+    chip: 'all',
+    q: '',
+    view: 'alerts',
+    techPick: null
+  };
+}
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+
+const site = id => SITES.find(s => s.id === id);
+const techOf = id => TECH.find(t => t.id === id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const icon = (id, cls='') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+const TODAY = new Date('2026-12-07T04:10:00-08:00');
+const daysTo = iso => Math.ceil((new Date(iso + 'T00:00:00') - TODAY) / 86400000);
+
+function hoursTxt(h){
+  if (h < 1)  return Math.round(h * 60) + 'm';
+  if (h < 24) return (h % 1 === 0 ? h : h.toFixed(1)) + 'h';
+  return (h / 24).toFixed(1) + 'd';
+}
+
+/* SLA returns an explicit human sentence, never a bare minus sign */
+function slaInfo(a){
+  const s = site(a.site);
+  const left = s.sla - a.age;
+  if (a.status !== 'open') return { cls:'done', txt:'dispatched', title:'A technician is assigned' };
+  if (left < 0) return { cls:'over', txt:`breached ${hoursTxt(Math.abs(left))} ago`,
+                         title:`Contract SLA is ${s.sla}h — this is ${hoursTxt(Math.abs(left))} past it` };
+  if (left < s.sla * 0.25) return { cls:'soon', txt:`${hoursTxt(left)} left`,
+                                    title:`Contract SLA is ${s.sla}h — approaching` };
+  return { cls:'ok', txt:`${hoursTxt(left)} left`, title:`Contract SLA is ${s.sla}h` };
+}
+
+/* ============================================================
+   Filtering
+   ============================================================ */
+function visibleAlerts(){
+  const f = state.filter, c = state.chip, q = state.q.trim().toLowerCase();
+  let list = state.alerts.filter(a => {
+    if (f === 'open' && a.status !== 'open') return false;
+    if (f === 'dispatched' && a.status !== 'dispatched') return false;
+    if (f === 'risk'){ const i = slaInfo(a); if (!(i.cls === 'over' || i.cls === 'soon')) return false; }
+    if (f === 'renew'){ if (daysTo(site(a.site).amc) > 30) return false; }
+    if (c === 'critical' && a.sev !== 'crit') return false;
+    if (c !== 'all' && c !== 'critical' && KIND[a.kind].group !== c) return false;
+    if (q){
+      const s = site(a.site);
+      const hay = (s.name + ' ' + s.area + ' ' + a.title + ' ' + KIND[a.kind].label).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const rank = { crit:0, high:1, med:2, low:3 };
+  list.sort((x, y) => rank[x.sev] - rank[y.sev] || x.age - y.age);
+  return list;
+}
+
+/* ============================================================
+   Queue
+   ============================================================ */
+function renderList(){
+  const rows = $('#rows');
+  const list = visibleAlerts();
+  const total = state.alerts.filter(a => state.filter === 'all' ? true
+    : state.filter === 'dispatched' ? a.status === 'dispatched'
+    : a.status === 'open').length;
+
+  $('#list-count').textContent = list.length === total ? `${total}` : `${list.length} of ${total}`;
+
+  if (!list.length){
+    rows.innerHTML = `<div class="empty">${state.q ? 'No alert matches “' + esc(state.q) + '”.' : 'Nothing in this queue.'}</div>`;
+    return;
+  }
+
+  rows.innerHTML = list.map(a => {
+    const s = site(a.site);
+    const sla = slaInfo(a);
+    const k = KIND[a.kind];
+    return `<div class="row ${a.id === state.sel ? 'sel' : ''}" data-id="${a.id}" tabindex="0">
+      <div class="sev ${a.sev}"></div>
+      <div class="r-main">
+        <div class="r-site">${esc(s.name)}<span class="area">${esc(s.area)}</span></div>
+        <div class="r-issue">${icon(k.icon)}<span>${esc(a.title)}</span></div>
+      </div>
+      <div class="r-meta">
+        <span class="age">${hoursTxt(a.age)}</span>
+        <span class="sla ${sla.cls}" title="${esc(sla.title)}">${sla.cls === 'over' ? icon('i-clock') : ''}${esc(sla.txt)}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  $$('#rows .row').forEach(el => {
+    el.onclick = () => select(el.dataset.id);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(el.dataset.id); } };
+  });
+}
+
+function select(id){
+  state.sel = id;
+  state.techPick = null;
+  save();
+  renderList();
+  renderDetail();
+}
+
+/* ============================================================
+   Detail
+   ============================================================ */
+function renderDetail(){
+  const a = state.alerts.find(x => x.id === state.sel);
+  const box = $('#detail');
+  if (!a){ box.innerHTML = '<div class="empty">Select an alert from the queue.</div>'; return; }
+
+  const s = site(a.site);
+  const sla = slaInfo(a);
+  const p = a.part ? PART[a.part] : null;
+  const k = KIND[a.kind];
+  const dispatched = a.status === 'dispatched';
+
+  box.innerHTML = `
+    <div class="d-head">
+      <div style="flex:1;min-width:0">
+        <div class="d-title">${esc(s.name)}</div>
+        <div class="d-sub">
+          <span>${esc(s.area)}</span><span class="dot"></span>
+          <span>${esc(s.brand)}</span><span class="dot"></span>
+          <span>${esc(s.batt)}</span>
+        </div>
+      </div>
+      <span class="badge ${a.sev}">${icon('i-alert')}${a.sev === 'crit' ? 'critical' : a.sev}</span>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h3>Detected <span class="hint">${icon(k.icon)} ${k.label}</span></h3>
+        <dl class="facts">
+          <dt>Signal</dt><dd style="font-family:inherit;font-size:12px;text-align:left">${esc(a.title)}</dd>
+          <dt>Fired</dt><dd>${hoursTxt(a.age)} ago</dd>
+          <dt>Contract SLA</dt>
+          <dd style="color:${sla.cls === 'over' ? 'var(--crit)' : sla.cls === 'soon' ? 'var(--high)' : 'var(--text)'}">${esc(sla.txt)}</dd>
+          <dt>AMC expires</dt><dd>${s.amc} <span style="color:var(--text-3)">· ${daysTo(s.amc)}d</span></dd>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h3>${a.metric ? esc(a.metric.label) : 'Telemetry'}
+          <span class="hint">${a.metric ? 'last 12h · ' + esc(a.metric.unit) : 'no metric'}</span></h3>
+        ${a.metric ? chartHTML(a) : `<div style="height:96px;display:grid;place-items:center;color:var(--text-3);font-size:11.5px;text-align:center;padding:0 10px">
+            This alert comes from a version check,<br/>not from a live sensor.</div>`}
+      </div>
+    </div>
+
+    <div class="cause">
+      <div class="h">${icon('i-alert')} Probable cause</div>
+      <p>${esc(a.cause)}</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3>Telemetry detail</h3>
+      <dl class="facts">
+        <dt>Observation</dt><dd style="font-family:inherit;font-size:12px;max-width:70%;white-space:normal;line-height:1.55">${esc(a.detail)}</dd>
+        <dt>Part required</dt><dd>${p ? esc(p.label) : '— none flagged —'}</dd>
+        <dt>In store</dt>
+        <dd style="color:${p ? (p.stock ? 'var(--ok)' : 'var(--crit)') : 'var(--text-3)'}">${p ? (p.stock ? p.stock + ' available' : 'out of stock') : 'n/a'}</dd>
+      </dl>
+    </div>
+
+    ${dispatched ? dispatchedHTML(a, p) : dispatchHTML(a, s, p)}
+  `;
+
+  if (a.metric) wireChart(a);
+
+  $$('.tech').forEach(el => {
+    el.onclick = () => { state.techPick = el.dataset.tech; save(); renderDetail(); };
+  });
+  const d = $('#dispatch'); if (d) d.onclick = () => openDispatch(a.id, state.techPick);
+  const r = $('#resolve');  if (r) r.onclick = () => resolveAlert(a.id);
+  const rp = $('#reopen');  if (rp) rp.onclick = () => { a.status = 'open'; a.tech = null; save(); renderAll(); };
+  const sn = $('#snooze');  if (sn) sn.onclick = () => { a.age = 0.1; save(); toast('Snoozed for 4 hours'); renderAll(); };
+}
+
+function chartHTML(a){
+  const { min, max, unit } = a.metric;
+  const ticks = [max, max - (max - min) / 3, max - 2 * (max - min) / 3, min];
+  const dp = (max - min) <= 10 ? 1 : 0;
+  const bars = a.trace.map((v, i) => {
+    const pct = Math.max(2, Math.min(100, ((v - min) / (max - min)) * 100));
+    const bad = i >= a.trace.length - 4 && v < min + (max - min) * 0.35;
+    const label = v === 0 ? 'no data' : v.toFixed(dp) + ' ' + unit;
+    return `<div class="bar ${bad ? 'bad' : ''}" style="height:${pct}%" data-l="${i}" data-v="${label}" data-t="${12 - i}h ago"></div>`;
+  }).join('');
+
+  return `
+    <div class="chart-wrap">
+      <div class="yaxis">
+        ${ticks.map(t => `<span>${t.toFixed(dp)}</span>`).join('')}
+      </div>
+      <div class="plot">
+        <div class="gridlines">
+          <i style="top:0"></i><i style="top:33.3%"></i><i style="top:66.6%"></i><i style="bottom:0"></i>
+        </div>
+        <div class="bars">${bars}</div>
+      </div>
+    </div>
+    <div class="chart-foot"><span>−12h</span><span>−6h</span><span>now</span></div>
+  `;
+}
+
+function wireChart(a){
+  const tt = $('#tt');
+  $$('.plot .bar').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      tt.innerHTML = `<b>${esc(el.dataset.v)}</b> · ${esc(el.dataset.t)}`;
+      tt.classList.add('on');
+    });
+    el.addEventListener('mousemove', e => {
+      tt.style.left = (e.clientX + 12) + 'px';
+      tt.style.top  = (e.clientY - 30) + 'px';
+    });
+    el.addEventListener('mouseleave', () => tt.classList.remove('on'));
+  });
+}
+
+function dispatchHTML(a, s, p){
+  const techs = TECH.map(t => {
+    const hasPart = !a.part || (PART[a.part].van && t.van.includes(PART[a.part].van));
+    const fit = t.skills.includes('all') || t.skills.some(x => s.brand.toLowerCase().includes(x));
+    return { ...t, hasPart, fit, eta: Math.round(t.km / 22 * 60) };
+  }).sort((x, y) => (y.hasPart - x.hasPart) || (y.fit - x.fit) || (x.km - y.km));
+
+  return `
+    <h3 style="margin:20px 0 8px;font-size:9.5px;letter-spacing:.16em;color:var(--text-3);text-transform:uppercase;font-weight:700">Send who</h3>
+    <div class="techs">
+      ${techs.map(t => `
+        <button class="tech ${state.techPick === t.id ? 'on' : ''}" data-tech="${t.id}">
+          <span class="av">${t.initials}</span>
+          <span style="min-width:0">
+            <span class="t-name" style="display:block">${esc(t.name)}</span>
+            <span class="t-meta" style="display:block">${t.km}km · ${t.fit ? 'certified on ' + esc(s.brand) : 'not certified'}</span>
+          </span>
+          <span class="t-right">
+            <span style="display:block">ETA ${t.eta}m</span>
+            <span style="display:block" class="${t.hasPart ? 'ok' : 'no'}">${t.hasPart ? (p ? 'has part' : 'ready') : 'no part'}</span>
+          </span>
+        </button>`).join('')}
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="dispatch" ${state.techPick ? '' : 'disabled'}>${icon('i-send')}Dispatch</button>
+      <button class="btn ghost" id="snooze">${icon('i-snooze')}Snooze 4h</button>
+    </div>`;
+}
+
+function dispatchedHTML(a, p){
+  const t = techOf(a.tech);
+  return `
+    <div class="card" style="margin-top:12px;border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:var(--ok-soft)">
+      <h3 style="color:var(--ok)">Dispatch <span class="hint">sent ${a.dispatchedAt ? 'just now' : ''}</span></h3>
+      <dl class="dgrid">
+        <dt>Technician</dt><dd>${esc(t.name)} · ${t.km}km · ETA ${Math.round(t.km / 22 * 60)}min</dd>
+        <dt>Job card</dt><dd>offline-ready · delivered to phone</dd>
+        <dt>Part reserved</dt><dd>${p ? esc(p.label) : 'none'}</dd>
+      </dl>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="resolve">${icon('i-check')}Mark resolved</button>
+      <button class="btn ghost" id="reopen">${icon('i-undo')}Reopen</button>
+    </div>`;
+}
+
+/* ============================================================
+   Dispatch modal
+   ============================================================ */
+function openDispatch(alertId, techId){
+  const a = state.alerts.find(x => x.id === alertId);
+  const t = techOf(techId);
+  const s = site(a.site);
+  const p = a.part ? PART[a.part] : null;
+  $('#modal').innerHTML = `
+    <h2>Dispatch ${esc(t.name)}</h2>
+    <p class="sub">${esc(s.name)} · ${esc(s.area)}</p>
+    <dl class="dgrid">
+      <dt>Issue</dt><dd>${esc(a.title)}</dd>
+      <dt>Distance</dt><dd>${t.km} km · approx ${Math.round(t.km / 22 * 60)} min</dd>
+      <dt>Part to load</dt><dd>${p ? esc(p.label) : 'none'}</dd>
+      <dt>Contract SLA</dt><dd>${s.sla}h response</dd>
+      <dt>Job card</dt><dd>sent to ${esc(t.name.split(' ')[0])}'s phone · works offline</dd>
+    </dl>
+    <div class="actions" style="justify-content:flex-end;margin-top:18px">
+      <button class="btn ghost" id="cancel">Cancel</button>
+      <button class="btn accent" id="go">${icon('i-send')}Send job</button>
+    </div>`;
+  $('#scrim').classList.add('on');
+  $('#cancel').onclick = () => $('#scrim').classList.remove('on');
+  $('#go').onclick = () => {
+    $('#scrim').classList.remove('on');
+    a.status = 'dispatched';
+    a.tech = techId;
+    a.dispatchedAt = Date.now();
+    if (p && p.stock > 0) p.stock--;
+    state.truckRollsSaved++;
+    save(); renderAll();
+    toast(`${t.name.split(' ')[0]} dispatched to ${s.name} — job card on their phone`);
+  };
+}
+
+function resolveAlert(id){
+  const a = state.alerts.find(x => x.id === id);
+  a.status = 'closed';
+  save(); renderAll();
+  toast('Closed — service history updated on ' + site(a.site).name);
+}
+
+/* ============================================================
+   Chrome
+   ============================================================ */
+function renderKpis(){
+  const open = state.alerts.filter(a => a.status === 'open');
+  const risk = open.filter(a => { const i = slaInfo(a); return i.cls === 'over' || i.cls === 'soon'; }).length;
+  const renew = SITES.filter(s => daysTo(s.amc) <= 30).length;
+
+  $('#k-open').textContent  = open.length;
+  $('#k-risk').textContent  = risk;
+  $('#k-trucks').textContent = state.truckRollsSaved;
+  $('#k-renew').textContent = renew;
+
+  $('#n-open').textContent = open.length;
+  $('#n-disp').textContent = state.alerts.filter(a => a.status === 'dispatched').length;
+
+  $$('#kpis [data-kpi]').forEach(b => {
+    b.classList.toggle('on', state.filter === b.dataset.kpi);
+  });
+
+  /* a KPI drill-down is not a tab, so no tab stays highlighted */
+  $$('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.filter === state.filter));
+}
+
+let toastTimer;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 3000);
+}
+
+function renderAll(){ renderKpis(); renderList(); renderDetail(); }
+
+/* KPIs are drill-downs */
+$$('#kpis [data-kpi]').forEach(btn => {
+  btn.onclick = () => {
+    const k = btn.dataset.kpi;
+    state.filter = state.filter === k ? 'open' : k;
+    save(); renderKpis(); renderList();
+  };
+});
+
+/* tabs */
+$$('#tabs .tab').forEach(t => {
+  t.onclick = () => {
+    $$('#tabs .tab').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    state.filter = t.dataset.filter;
+    save(); renderKpis(); renderList();
+  };
+});
+
+/* chips */
+$$('#chips .chip').forEach(c => {
+  c.onclick = () => {
+    $$('#chips .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    state.chip = c.dataset.chip;
+    save(); renderList();
+  };
+});
+
+/* search */
+$('#q').value = state.q;
+$('#q').oninput = e => { state.q = e.target.value; save(); renderList(); };
+
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('#q')){ e.preventDefault(); $('#q').focus(); }
+  if (e.key === 'Escape'){
+    if ($('#scrim').classList.contains('on')) $('#scrim').classList.remove('on');
+    else if (document.activeElement === $('#q')){ $('#q').value = ''; state.q = ''; save(); renderList(); $('#q').blur(); }
+  }
+});
+
+/* theme */
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem('lumen.theme', t); }catch(e){}
+  $$('#theme button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+}
+$$('#theme button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
+
+(function initTheme(){
+  let t = null;
+  try{ t = localStorage.getItem('lumen.theme'); }catch(e){}
+  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  setTheme(t);
+})();
+
+/* clock */
+function tickClock(){
+  const d = new Date();
+  $('#foot-clock').textContent = d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+}
+tickClock(); setInterval(tickClock, 30000);
+
+$('#scrim').onclick = e => { if (e.target === $('#scrim')) $('#scrim').classList.remove('on'); };
+
+/* restore tab state */
+$$('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.filter === state.filter));
+$$('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.chip === state.chip));
+
+renderAll();
+</script>
+</body>
+</html>
