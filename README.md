@@ -13,7 +13,7 @@ Company registration is approval-based. Registration creates a pending company a
 - bcrypt password hashing
 - Database-backed opaque session tokens stored as SHA-256 hashes in HTTP-only cookies
 - Company-scoped relational records
-- Railway-ready Node.js deployment
+- Render web service and managed PostgreSQL
 
 The original static prototype remains at index.html as a product reference. It uses local sample data and is not connected to this application database.
 
@@ -45,6 +45,8 @@ Operational entities carry companyId. Server-side requests must derive companyId
 
 This first foundation establishes the app shell, relational schema, company application intake, login/session foundation, administrator bootstrap, and health endpoint. The full alert and ticket workflows, technician management, telemetry ingestion, audit logs, password reset, email notifications, automated tests, and billing remain to be implemented. The static prototype's simulated telemetry and dispatch are not production functionality.
 
-## Production
+## Render deployment
 
-Set production environment variables, provision PostgreSQL, run npx prisma migrate deploy as a release step, seed the administrator once with a strong secret, and deploy npm run build / npm start. Never use prisma db push against production.
+The Render Blueprint in render.yaml defines a Frankfurt web service and a separate managed PostgreSQL database. The service runs Prisma migrations before starting. BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD must be supplied as secrets during the first Render sync. The administrator seed is run once from the Render Shell with `npm run db:seed` after the first successful deployment. Never use prisma db push against production.
+
+The current Blueprint uses a Starter web service and Basic 256 MB PostgreSQL. Review Render's current pricing before approving resource creation. Automatic deploys are disabled until the initial release is verified.
