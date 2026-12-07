@@ -31,6 +31,10 @@ The original static prototype remains at index.html as a product reference. It u
 
 - /register: company application intake
 - /login: approved company and platform administrator sign-in
+- /admin: platform company approval queue
+- /dashboard: tenant-scoped operations overview
+- /sites: tenant-scoped site register and create workflow
+- /api/sites: company-scoped site listing and creation API
 - /api/health: database readiness check
 
 ## Tenant isolation
@@ -39,7 +43,7 @@ Operational entities carry companyId. Server-side requests must derive companyId
 
 ## Release status
 
-This first foundation establishes the app shell, relational schema, company application intake, login/session foundation, administrator bootstrap, and health endpoint. The admin review interface, tenant dashboard, CRUD workflows, telemetry ingestion, audit logs, password reset, email notifications, automated tests, and billing remain to be implemented. The static prototype's simulated telemetry and dispatch are not production functionality.
+This first foundation establishes the app shell, relational schema, company application intake, login/session foundation, administrator bootstrap, and health endpoint. The full alert and ticket workflows, technician management, telemetry ingestion, audit logs, password reset, email notifications, automated tests, and billing remain to be implemented. The static prototype's simulated telemetry and dispatch are not production functionality.
 
 ## Production
 
