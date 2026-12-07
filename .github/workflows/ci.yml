@@ -16,12 +16,15 @@ jobs:
       - run: npx prisma validate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lumen_ops
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/lumen_ops
       - run: npx prisma generate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lumen_ops
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/lumen_ops
       - run: npm run typecheck
       - run: npm run build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lumen_ops
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/lumen_ops
           BOOTSTRAP_ADMIN_EMAIL: ci@example.com
           BOOTSTRAP_ADMIN_PASSWORD: ci-test-password-long-enough
