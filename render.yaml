@@ -2,7 +2,7 @@ databases:
   - name: lumen-ops-db
     databaseName: lumen_ops
     user: lumen_ops_user
-    plan: basic-256mb
+    plan: 0.1c-256mb
     region: frankfurt
     postgresMajorVersion: "16"
     ipAllowList: []
@@ -11,13 +11,15 @@ services:
   - type: web
     name: lumen-ops
     runtime: node
-    plan: starter
+    plan: 0.5c-512mb
     region: frankfurt
     branch: foundation/tenant-auth-approval
     buildCommand: npm install && npx prisma generate && npm run build
-    startCommand: npx prisma migrate deploy && npm start
+    preDeployCommand: npx prisma migrate deploy
+    startCommand: npm start
+    initialDeployHook: npm run db:seed
     healthCheckPath: /api/health
-    autoDeploy: false
+    autoDeployTrigger: off
     envVars:
       - key: NODE_ENV
         value: production
