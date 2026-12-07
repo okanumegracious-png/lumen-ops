@@ -133,6 +133,7 @@ model Alert {
   observedAt DateTime @default(now())
   resolvedAt DateTime?
   createdAt DateTime @default(now())
+  tickets ServiceTicket[]
   @@index([companyId, status, severity])
 }
 model ServiceTicket {
@@ -144,6 +145,7 @@ model ServiceTicket {
   technicianId String?
   technician Technician? @relation(fields: [technicianId], references: [id], onDelete: SetNull)
   alertId String?
+  alert Alert? @relation(fields: [alertId], references: [id], onDelete: SetNull)
   title String
   description String?
   status TicketStatus @default(OPEN)
