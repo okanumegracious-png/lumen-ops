@@ -13,14 +13,16 @@ Company registration is approval-based. Registration creates a pending company a
 - bcrypt password hashing
 - Database-backed opaque session tokens stored as SHA-256 hashes in HTTP-only cookies
 - Company-scoped relational records
-- Netlify for application hosting (free tier for early commercial pilots)
+- Netlify for application hosting
 - Neon Free for managed PostgreSQL
 
 The original static prototype remains at index.html as a product reference. It uses local sample data and is not connected to this application database.
 
 ## Free-first deployment
 
-The intended initial hosting setup is Netlify Free + Neon Free. Both have usage limits; this is suitable for development, demos, and small early pilots, not a guaranteed production service level.
+The intended initial hosting setup is Netlify Free + Neon Free. Netlify permits commercial projects on its Free plan, but includes a hard monthly allowance of 300 credits. Production deployments, compute, bandwidth, and requests consume credits. When the allowance is exhausted, projects pause until the next monthly cycle. This is suitable for development, demos, and small early pilots, not a guaranteed production service level. Review current limits at https://www.netlify.com/pricing/.
+
+Neon Free currently includes 1 GB storage per project, 100 compute-hours per month, and 5 GB public network transfer per project. Compute scales to zero after inactivity. Monitor usage and export backups regularly before onboarding real customer data. See https://neon.com/pricing.
 
 ### 1. Create the database
 
@@ -29,33 +31,37 @@ The intended initial hosting setup is Netlify Free + Neon Free. Both have usage 
 3. Copy the pooled connection string from Neon. Use the connection string with SSL enabled (Neon normally supplies sslmode=require).
 4. Keep the connection string private.
 
-Neon Free currently includes limited compute and storage. Monitor usage and export backups regularly before onboarding real customer data.
-
 ### 2. Connect the application to Netlify
 
 1. Create a free account at https://www.netlify.com.
-2. In Netlify, choose Add new project > Import an existing project.
+2. Choose Add new project > Import an existing project.
 3. Connect GitHub and select okanumegracious-png/lumen-ops.
-4. Select the foundation/tenant-auth-approval branch for the current foundation preview. Do not promote it to production until the release review is complete.
-5. Use the repository root as the base directory and let Netlify detect Next.js. The netlify.toml file sets the build command.
+4. Select foundation/tenant-auth-approval as the production branch for the initial foundation release. Do not promote it until the release review is complete.
+5. Use the repository root as the base directory. Netlify automatically detects Next.js and installs its Next.js runtime.
 6. Add the environment variables below in the Netlify site settings before deploying.
 
-Netlify Free permits commercial projects but has a hard monthly credit limit. Sites pause when the included credits are exhausted; auto-recharge is not available on Free. Review current limits at https://www.netlify.com/pricing/.
+The netlify.toml configuration runs Prisma migrations during production builds only. Deploy previews run the app build without applying production migrations. Configure a separate Neon branch and preview DATABASE_URL before using deploy previews for database-backed testing.
 
 ### 3. Configure environment variables
 
-Set these in Netlify for the deploy context:
+Set these in Netlify for the Production deploy context:
 
 - DATABASE_URL: Neon pooled PostgreSQL connection string
 - BOOTSTRAP_ADMIN_EMAIL: email address for the initial Lumen platform administrator
 - BOOTSTRAP_ADMIN_PASSWORD: unique password with at least 14 characters
 - APP_URL: the deployed Netlify site URL, including https://
 
-Do not commit real secrets to GitHub. After the first successful deployment and database migration, run the one-time seed command from a secure environment with the same database and bootstrap administrator variables: npm run db:seed. Do not run prisma db push against a deployed database.
+Do not commit real secrets to GitHub or send them in chat.
 
-### 4. Database migrations and first admin
+### 4. Create the initial platform administrator
 
-The deployment must run `npx prisma migrate deploy` before the application is used. The initial administrator is created by `npm run db:seed`. Do not expose the seed command as a public endpoint.
+After the first successful production deployment has applied migrations, run the one-time seed command from a trusted local environment with the production DATABASE_URL and bootstrap administrator variables configured:
+
+```bash
+npm run db:seed
+```
+
+The seed command provisions the initial platform administrator. It should be run once, not exposed as a public endpoint. Never run `prisma db push` against a deployed database.
 
 ### 5. Local setup
 
@@ -85,6 +91,6 @@ Operational entities carry companyId. Server-side requests must derive companyId
 
 This first foundation establishes the app shell, relational schema, company application intake, login/session foundation, administrator bootstrap, and health endpoint. The full alert and ticket workflows, technician management, telemetry ingestion, audit logs, password reset, email notifications, automated tests, and billing remain to be implemented. The static prototype's simulated telemetry and dispatch are not production functionality.
 
-## Alternative hosting
+## Deferred paid hosting option
 
 A paid Render Blueprint is retained in render.yaml for a possible later migration. It is not approved and must not be applied as part of the free-first setup. No Render resources are required for the current deployment path.
