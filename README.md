@@ -13,11 +13,51 @@ Company registration is approval-based. Registration creates a pending company a
 - bcrypt password hashing
 - Database-backed opaque session tokens stored as SHA-256 hashes in HTTP-only cookies
 - Company-scoped relational records
-- Render web service and managed PostgreSQL
+- Netlify for application hosting (free tier for early commercial pilots)
+- Neon Free for managed PostgreSQL
 
 The original static prototype remains at index.html as a product reference. It uses local sample data and is not connected to this application database.
 
-## Local setup
+## Free-first deployment
+
+The intended initial hosting setup is Netlify Free + Neon Free. Both have usage limits; this is suitable for development, demos, and small early pilots, not a guaranteed production service level.
+
+### 1. Create the database
+
+1. Create a free project at https://neon.com.
+2. Create a PostgreSQL database named lumen_ops.
+3. Copy the pooled connection string from Neon. Use the connection string with SSL enabled (Neon normally supplies sslmode=require).
+4. Keep the connection string private.
+
+Neon Free currently includes limited compute and storage. Monitor usage and export backups regularly before onboarding real customer data.
+
+### 2. Connect the application to Netlify
+
+1. Create a free account at https://www.netlify.com.
+2. In Netlify, choose Add new project > Import an existing project.
+3. Connect GitHub and select okanumegracious-png/lumen-ops.
+4. Select the foundation/tenant-auth-approval branch for the current foundation preview. Do not promote it to production until the release review is complete.
+5. Use the repository root as the base directory and let Netlify detect Next.js. The netlify.toml file sets the build command.
+6. Add the environment variables below in the Netlify site settings before deploying.
+
+Netlify Free permits commercial projects but has a hard monthly credit limit. Sites pause when the included credits are exhausted; auto-recharge is not available on Free. Review current limits at https://www.netlify.com/pricing/.
+
+### 3. Configure environment variables
+
+Set these in Netlify for the deploy context:
+
+- DATABASE_URL: Neon pooled PostgreSQL connection string
+- BOOTSTRAP_ADMIN_EMAIL: email address for the initial Lumen platform administrator
+- BOOTSTRAP_ADMIN_PASSWORD: unique password with at least 14 characters
+- APP_URL: the deployed Netlify site URL, including https://
+
+Do not commit real secrets to GitHub. After the first successful deployment and database migration, run the one-time seed command from a secure environment with the same database and bootstrap administrator variables: npm run db:seed. Do not run prisma db push against a deployed database.
+
+### 4. Database migrations and first admin
+
+The deployment must run `npx prisma migrate deploy` before the application is used. The initial administrator is created by `npm run db:seed`. Do not expose the seed command as a public endpoint.
+
+### 5. Local setup
 
 1. Install Node.js 20.9+ and PostgreSQL 15+.
 2. Copy .env.example to .env and configure DATABASE_URL, BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD, and APP_URL.
@@ -45,8 +85,6 @@ Operational entities carry companyId. Server-side requests must derive companyId
 
 This first foundation establishes the app shell, relational schema, company application intake, login/session foundation, administrator bootstrap, and health endpoint. The full alert and ticket workflows, technician management, telemetry ingestion, audit logs, password reset, email notifications, automated tests, and billing remain to be implemented. The static prototype's simulated telemetry and dispatch are not production functionality.
 
-## Render deployment
+## Alternative hosting
 
-The Render Blueprint in render.yaml defines a Frankfurt web service and a separate managed PostgreSQL database. It uses a small paid web compute plan and the smallest current PostgreSQL compute plan. The service runs Prisma migrations in its pre-deploy step and provisions the platform administrator once after its first successful deployment using the supplied BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD secrets. Automatic deploys are disabled until the initial release is verified.
-
-Review the proposed Render resources and current pricing before approving creation. Never use prisma db push against production.
+A paid Render Blueprint is retained in render.yaml for a possible later migration. It is not approved and must not be applied as part of the free-first setup. No Render resources are required for the current deployment path.
