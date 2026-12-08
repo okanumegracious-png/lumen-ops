@@ -1,0 +1,7 @@
+import {NextRequest,NextResponse} from "next/server";
+import {z} from "zod";
+import {currentUser} from "@/lib/auth";
+import {db} from "@/lib/db";
+const schema=z.object({name:z.string().trim().min(2).max(140).optional(),description:z.string().trim().max(2000).nullable().optional(),status:z.enum(["PLANNING","ACTIVE","ON_HOLD","COMPLETED","CANCELLED"]).optional(),startDate:z.coerce.date().nullable().optional(),dueDate:z.coerce.date().nullable().optional()});
+export async function PATCH(req:NextRequest,{params}:{params:Promise<{id:string}>}){const u=await currentUser();if(!u?.companyId)return NextResponse.json({error:"Authentication required."},{status:401});const {id}=await params;const p=schema.safeParse(await req.json());if(!p.success)return NextResponse.json({error:"Invalid project details."},{status:400});const exists=await db.project.findFirst({where:{id,ownerId:u.id,companyId:u.companyId},select:{id:true}});if(!exists)return NextResponse.json({error:"Project not found."},{status:404});const project=await db.project.update({where:{id},data:p.data});return NextResponse.json({project});}
+export async function DELETE(_req:NextRequest,{params}:{params:Promise<{id:string}>}){const u=await currentUser();if(!u?.companyId)return NextResponse.json({error:"Authentication required."},{status:401});const {id}=await params;const result=await db.project.deleteMany({where:{id,ownerId:u.id,companyId:u.companyId}});if(!result.count)return NextResponse.json({error:"Project not found."},{status:404});return NextResponse.json({ok:true});}
