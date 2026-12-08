@@ -95,3 +95,11 @@ This first foundation establishes the app shell, relational schema, company appl
 ## Deferred paid hosting option
 
 A paid Render Blueprint is retained in render.yaml for a possible later migration. It is not approved and must not be applied as part of the free-first setup. No Render resources are required for the current deployment path.
+
+## Account-owned projects and tasks
+
+The account workspace includes private Projects and Tasks. Each record stores both `ownerId` and `companyId`. Project and task API handlers derive both values from the authenticated server session; browser-supplied ownership values are never trusted. All list, create, update and delete operations are scoped to the current owner. Tasks may only be attached to a project owned by the same account.
+
+Users can edit their name and email under `/profile`, and change their password after confirming the current password. Project and task status badges are full-size keyboard-accessible buttons; clicking anywhere on a badge advances its status.
+
+Company registration remains approval-based. A new user signs up with company details, email and password. The platform administrator must approve the company before the user can enter the operational workspace.
