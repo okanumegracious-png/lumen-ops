@@ -32,3 +32,10 @@
 .success-text{color:#8fd2a8}.error-text{color:#e99a8f}
 @media(max-width:700px){.project-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field-wide{grid-column:auto}.task-row{align-items:flex-start;flex-direction:column}.task-actions{width:100%;flex-direction:row;align-items:center;justify-content:space-between}.project-card-top{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.status-badge{transition:none}}
+
+/* Keep surfaces defined without heavy outlines */
+.topbar{border-bottom-color:color-mix(in srgb,var(--line) 58%,transparent)}
+.field input,.field select,.field textarea,.record-actions select{border-color:color-mix(in srgb,var(--line) 68%,transparent)}
+.table th,.table td,.record{border-bottom-color:color-mix(in srgb,var(--line) 48%,transparent)}
+.btn.secondary,.theme-toggle{border-color:color-mix(in srgb,var(--line) 58%,transparent)}
+.site-edit-dialog{border-color:color-mix(in srgb,var(--line) 55%,transparent)}
