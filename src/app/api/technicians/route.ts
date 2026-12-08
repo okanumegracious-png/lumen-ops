@@ -1,0 +1,7 @@
+import {NextRequest,NextResponse} from "next/server";
+import {z} from "zod";
+import {currentUser} from "@/lib/auth";
+import {db} from "@/lib/db";
+const schema=z.object({name:z.string().trim().min(2).max(140),phone:z.string().trim().min(7).max(40),email:z.string().trim().email().optional().or(z.literal("")),skills:z.array(z.string().trim().min(1).max(60)).default([]),serviceAreas:z.array(z.string().trim().min(1).max(80)).default([])});
+export async function GET(){const u=await currentUser();if(!u?.companyId)return NextResponse.json({error:"Authentication required."},{status:401});const technicians=await db.technician.findMany({where:{companyId:u.companyId},orderBy:{createdAt:"desc"},include:{_count:{select:{tickets:true}}}});return NextResponse.json({technicians});}
+export async function POST(req:NextRequest){const u=await currentUser();if(!u?.companyId)return NextResponse.json({error:"Authentication required."},{status:401});if(!["OWNER","DISPATCHER"].includes(u.role))return NextResponse.json({error:"You cannot manage technicians."},{status:403});const p=schema.safeParse(await req.json());if(!p.success)return NextResponse.json({error:"Check the technician details."},{status:400});const d=p.data;const technician=await db.technician.create({data:{companyId:u.companyId,name:d.name,phone:d.phone,email:d.email||null,skills:d.skills,serviceAreas:d.serviceAreas}});return NextResponse.json({technician},{status:201});}
