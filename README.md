@@ -95,3 +95,9 @@ This first foundation establishes the app shell, relational schema, company appl
 ## Deferred paid hosting option
 
 A paid Render Blueprint is retained in render.yaml for a possible later migration. It is not approved and must not be applied as part of the free-first setup. No Render resources are required for the current deployment path.
+
+## Account-private projects and tasks
+
+Projects and tasks belong to the authenticated user and their company. Every record stores `ownerId` and `companyId`; server routes derive both from the session and scope every list, create, update and delete operation accordingly. Tasks can only be attached to projects owned by the same account. Cross-account record IDs are not disclosed.
+
+Users can update their name and email in `/profile` and change their password after verifying the current password. Status badges on project and task cards are full-surface keyboard-accessible controls. Company registration remains approval-based.
